@@ -63,6 +63,7 @@ const GalleryPage = lazy(() => import("./pages/GalleryPage"));
 
 const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const BlogsPage = lazy(() => import("./pages/BlogsPage"));
+const BlogDetailPage = lazy(() => import("./pages/BlogsPage").then((module) => ({ default: module.BlogDetailPage })));
 const StreamsPage = lazy(() => import("./pages/StreamsPage"));
 const ResultsPage = lazy(() => import("./pages/ResultsPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
@@ -391,6 +392,10 @@ export default function App() {
             <Route
               path="/blogs"
               element={<BlogsPage />}
+            />
+            <Route
+              path="/blogs/:blogId"
+              element={<BlogDetailPage />}
             />
 
             <Route

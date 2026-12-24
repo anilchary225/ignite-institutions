@@ -1,3 +1,4 @@
+import { BLOG_POSTS, getBlogPost } from "../data/blogPosts.js";
 import { EVENT_ALBUMS, getEventAlbum } from "../data/eventGalleryData.js";
 
 export const SITE_URL = "https://www.ignite.academy";
@@ -122,9 +123,10 @@ export const pageMetadata = {
     "Explore community outreach, student initiatives and social-impact activities at Ignite."
   ],
   "/blogs": [
-    "Student & Alumni Blogs — Coming Soon | Ignite",
-    "The Ignite student and alumni blog is coming soon. Explore our programmes, campus information and contact options while the blog content is being prepared."
+    "Ignite Blogs | Academic Insights & College Guidance",
+    "Read academic insights and college guidance from Ignite Junior College & Schools in Hyderabad, including intermediate education and competitive exam preparation."
   ],
+  ...Object.fromEntries(BLOG_POSTS.map((blog) => [`/blogs/${blog.id}`, [blog.metaTitle, blog.metaDescription]])),
   "/results": [
     "Academic Results | Ignite",
     "Explore academic achievements and student results from Ignite Junior College & Schools."
@@ -148,7 +150,7 @@ export const pageMetadata = {
 };
 
 // These pages are accessible to visitors but still contain coming-soon content.
-export const DRAFT_PATHS = new Set(["/blogs", "/streams/junior-college/mec", "/streams/junior-college/nda"]);
+export const DRAFT_PATHS = new Set([ "/streams/junior-college/mec", "/streams/junior-college/nda"]);
 const adminPages = {
   "/admin": "Admissions Dashboard",
   "/admin/login": "Admin Sign In",
@@ -172,6 +174,8 @@ export function getPageSeo(input = "/") {
   const path = normalizeSeoPath(input);
   const albumMatch = path.match(/^\/gallery\/(photos|events)\/([^/]+)$/);
   const album = albumMatch ? getEventAlbum(albumMatch[2]) : null;
+  const blogMatch = path.match(/^\/blogs\/([^/]+)$/);
+  const blog = blogMatch ? getBlogPost(blogMatch[1]) : null;
   let values = pageMetadata[path];
   let canonicalPath = path;
   let image = DEFAULT_IMAGE;
@@ -188,6 +192,7 @@ export function getPageSeo(input = "/") {
     image = album.hero || album.photos?.[0] || DEFAULT_IMAGE;
     label = albumTitle;
   }
+  if (blog) { image = blog.image; label = blog.title; }
   const admin = Object.hasOwn(adminPages, path);
   if (admin) values = [`${adminPages[path]} | Ignite`, "Authorized IGNITE administration access."];
   const known = Boolean(values);
@@ -199,8 +204,8 @@ export function getPageSeo(input = "/") {
     canonicalPath: known && !admin ? canonicalPath : null,
     canonical: known && !admin ? `${SITE_URL}${canonicalPath}` : null,
     image: new URL(image, SITE_URL).href,
-    imageAlt: album ? `${album.title} at IGNITE` : SITE_NAME,
-    twitterCard: album ? "summary_large_image" : "summary",
+    imageAlt: album ? `${album.title} at IGNITE` : blog ? blog.imageAlt : SITE_NAME,
+    twitterCard: album || blog ? "summary_large_image" : "summary",
     robots: indexable ? "index, follow" : admin || !known ? "noindex, nofollow" : "noindex, follow",
   };
 }

@@ -1,117 +1,44 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { RouteLink } from "../router/BrowserRouter";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { RouteLink, useParams } from "../router/BrowserRouter";
 import {
-  fadeUp,
-  fadeIn,
-  staggerContainer,
-  staggerItem,
-  cardReveal,
-  defaultViewport,
+  fadeUp, staggerContainer, cardReveal, defaultViewport,
 } from "../animations/variants";
+import { BLOG_POSTS, getBlogPost } from "../data/blogPosts";
+import NotFoundPage from "./NotFoundPage";
 
-const blogs = [
-  {
-    id: "athlete-mindset",
-    category: "Alumni Story",
-    title: "The Discipline That Carried Me Through Engineering Entrance Prep",
-    summary:
-      "An Ignite alumnus shares how a consistent routine, focused revision, and support from mentors helped turn an uncertain start into a strong engineering result.",
-    content:
-      "The biggest change was not only in scores. It was in how I approached work every day. I learned to treat preparation like training: one focused session at a time, with enough rest, enough repetition, and enough honesty about what I did not know. That shift carried me through the hard phases of exam prep and into a result I could trust.",
-    tags: ["Discipline", "Exam Prep", "Alumni"],
-  },
-  {
-    id: "mind-over-marks",
-    category: "Student Blog",
-    title: "What I Learned After My First Mock Test",
-    summary:
-      "A current student reflects on the first mock test, the mistakes it exposed, and how quick correction changed the next round of preparation.",
-    content:
-      "The first mock test was useful because it removed guesswork. It showed me exactly where I was weak and where I was wasting time. After that, I stopped studying by habit and started studying by priority. The result was a better rhythm, less panic, and more actual improvement.",
-    tags: ["Mock Test", "Revision", "Learning"],
-  },
-  {
-    id: "campus-to-career",
-    category: "Alumni Story",
-    title: "From Campus Routine to Career Routine",
-    summary:
-      "A former student describes how the structure of campus life translated into the discipline needed for professional growth.",
-    content:
-      "Campus life trained me to respect time, prepare before deadlines, and keep moving even when motivation was low. Those habits became the base for how I work now. The environment did not just prepare me for an exam; it prepared me for consistent performance after the exam too.",
-    tags: ["Career", "Routine", "Growth"],
-  },
-];
+const pageClass = "min-h-screen pt-24 bg-white dark:bg-neutral-950 px-4 py-10 text-black dark:text-white sm:px-6 lg:px-8 overflow-hidden";
+const linkClass = "inline-flex items-center justify-center rounded-full bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100";
 
-function BlogCard({ blog, active, onReadMore }) {
+function Tags({ tags }) {
   return (
-    <motion.article
-      variants={cardReveal}
-      className={`overflow-hidden rounded-[1.75rem] border transition duration-300 ${
-        active
-          ? "border-sky-300 bg-linear-to-br from-sky-100 via-sky-200 to-sky-300 text-neutral-950 shadow-[0_18px_50px_rgba(14,165,233,0.18)] dark:border-neutral-700 dark:bg-black dark:text-white"
-          : "border-neutral-300 bg-white text-neutral-950 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white"
-      }`}
-    >
-      <div className="grid gap-0 lg:grid-cols-[320px_1fr]">
-        <div className="relative min-h-[220px] bg-linear-to-br from-sky-300 via-sky-500 to-sky-700 dark:from-neutral-900 dark:via-black dark:to-black">
-          <div className="absolute left-4 top-4 rounded-full bg-white/25 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
-            {blog.category}
-          </div>
-          <div className="absolute inset-0 flex items-end p-6">
-            <div className="h-28 w-full rounded-[1.25rem] bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.35),transparent_40%),radial-gradient(circle_at_70%_30%,rgba(255,255,255,0.18),transparent_35%),linear-gradient(135deg,rgba(255,255,255,0.08),rgba(255,255,255,0))]" />
-          </div>
-        </div>
+    <div className="mt-4 flex flex-wrap gap-2">
+      {tags.map((tag) => (
+        <span key={tag} className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{tag}</span>
+      ))}
+    </div>
+  );
+}
 
+function BlogCard({ blog }) {
+  return (
+    <motion.article variants={cardReveal} className="overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white text-neutral-950 transition duration-300 hover:shadow-[0_18px_50px_rgba(14,165,233,0.12)] dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+      <div className="grid gap-0 lg:grid-cols-[320px_1fr]">
+        <figure className="relative min-h-[240px] aspect-square lg:aspect-auto overflow-hidden bg-sky-100 dark:bg-neutral-900">
+          <img src={blog.image} alt={blog.imageAlt} width="640" height="640" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">{blog.category}</span>
+          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-5 pb-4 pt-12 text-white">
+            <p className="font-semibold">{blog.faculty}</p><p className="text-xs text-white/85">{blog.facultyRole}</p>
+          </figcaption>
+        </figure>
         <div className="flex flex-col justify-between p-6 sm:p-7">
           <div>
-            <h3 className="text-xl font-bold tracking-tight sm:text-2xl">{blog.title}</h3>
-            <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">
-              {blog.summary}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {blog.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl"><RouteLink className="hover:text-sky-700 dark:hover:text-sky-300" to={`/blogs/${blog.id}`}>{blog.title}</RouteLink></h2>
+            <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
+            <Tags tags={blog.tags} />
           </div>
-
-          <AnimatePresence initial={false}>
-            {active && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden"
-              >
-                <div className="mt-5 rounded-[1.25rem] bg-sky-50 p-4 text-sm leading-7 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-200">
-                  {blog.content}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="mt-5 flex items-center justify-end">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              type="button"
-              onClick={onReadMore}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                active
-                  ? "border border-sky-400 bg-white text-sky-700 hover:bg-sky-50 dark:border-neutral-700 dark:bg-black dark:text-white dark:hover:bg-neutral-800"
-                  : "border border-sky-500 bg-sky-600 text-white hover:bg-sky-500 dark:border-neutral-700 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100"
-              }`}
-            >
-              {active ? "Read less" : "Read more"}
-            </motion.button>
+          <div className="mt-5 flex justify-end">
+            <RouteLink to={`/blogs/${blog.id}`} className={linkClass} aria-label={`Read more: ${blog.title}`}>Read more</RouteLink>
           </div>
         </div>
       </div>
@@ -120,45 +47,207 @@ function BlogCard({ blog, active, onReadMore }) {
 }
 
 export default function BlogsPage() {
-  const [openBlogId, setOpenBlogId] = useState(blogs[0].id);
-
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="min-h-screen pt-24 bg-white dark:bg-neutral-950 px-4 py-10 text-black dark:text-white sm:px-6 lg:px-8 overflow-hidden"
-    >
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className={pageClass}>
       <div className="mx-auto max-w-6xl">
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={defaultViewport}
-          className="mb-8 flex items-end justify-between gap-4"
-        >
+        <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={defaultViewport} className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <motion.p variants={fadeUp} className="text-xs font-black uppercase tracking-[0.28em] text-orange-400">
-              coming soon Blogs
-            </motion.p>
-            <motion.h1 variants={fadeUp} className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Alumni and student blogs
-            </motion.h1>
-            <motion.p variants={fadeUp} className="mt-3 max-w-2xl text-sm leading-7 dark:text-white/40 text-neutral-700">
-              Stories from alumni and current students. Only one blog stays expanded at a time.
-            </motion.p>
+            <motion.p variants={fadeUp} className="text-xs font-black uppercase tracking-[0.28em] text-orange-500">Ignite Blogs</motion.p>
+            <motion.h1 variants={fadeUp} className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Insights from Ignite</motion.h1>
+            <motion.p variants={fadeUp} className="mt-3 max-w-2xl text-sm leading-7 text-neutral-700 dark:text-neutral-300">Explore academic insights, college guidance, and stories from the Ignite community.</motion.p>
           </div>
-
-          <motion.div variants={fadeUp} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <RouteLink
-              to="/contact"
-              className="hidden rounded-full bg-orange-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-400 sm:inline-flex"
-            >
-              Contact Us
-            </RouteLink>
+          <motion.div variants={fadeUp}>
+            <RouteLink to="/contact" className="hidden rounded-full bg-orange-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-400 sm:inline-flex">Contact Us</RouteLink>
           </motion.div>
+        </motion.div>
+        <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={defaultViewport} className="grid gap-6">
+          {BLOG_POSTS.map((blog) => <BlogCard key={blog.id} blog={blog} />)}
         </motion.div>
       </div>
     </motion.section>
   );
+}
+
+const headingId = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+function articleOutline(blog) {
+  return blog.sections.flatMap((section) => [
+    { id: headingId(section.heading), label: section.heading, nested: false },
+    ...section.blocks.filter((block) => block.type === "subheading").map((block) => ({
+      id: headingId(block.text), label: block.text, nested: true,
+    })),
+  ]);
+}
+
+function ArticleTimeline({ blog, articleRef }) {
+  const entries = useMemo(() => articleOutline(blog), [blog]);
+  const listRef = useRef(null);
+  const scrollRef = useRef(null);
+  const [active, setActive] = useState(-1);
+  const current = useRef(-1);
+  const length = useMotionValue(0);
+  const target = useMotionValue(0);
+  const spring = useSpring(target, { stiffness: 180, damping: 32, mass: 0.55 });
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const list = listRef.current;
+      if (!list || list.getClientRects().length === 0) return;
+      const dots = [...list.querySelectorAll("[data-timeline-dot]")];
+      const headings = entries.map((entry) => document.getElementById(entry.id));
+      if (dots.length !== entries.length || headings.some((heading) => !heading)) return;
+      const listTop = list.getBoundingClientRect().top;
+      const centers = dots.map((dot) => {
+        const rect = dot.getBoundingClientRect();
+        return rect.top - listTop + rect.height / 2;
+      });
+      const positions = centers.map((center) => center - centers[0]);
+      length.set(positions.at(-1) || 0);
+      const trigger = Math.min(210, Math.max(120, window.innerHeight * 0.28));
+      const tops = headings.map((heading) => heading.getBoundingClientRect().top);
+      let index = -1;
+      for (let i = 0; i < tops.length; i++) if (tops[i] <= trigger) index = i;
+      let next = 0;
+      if (index >= 0) {
+        const fraction = index + 1 < tops.length
+          ? Math.max(0, Math.min(1, (trigger - tops[index]) / Math.max(1, tops[index + 1] - tops[index])))
+          : 0;
+        next = positions[index] + ((positions[index + 1] ?? positions[index]) - positions[index]) * fraction;
+      }
+      target.set(next);
+      if (index !== current.current) {
+        current.current = index;
+        setActive(index);
+        // Keep the current heading readable inside a short sidebar, without moving the article.
+        const scroller = scrollRef.current;
+        const selected = dots[index]?.closest("li");
+        if (scroller && selected) {
+          const outer = scroller.getBoundingClientRect();
+          const inner = selected.getBoundingClientRect();
+          const delta = inner.bottom > outer.bottom ? inner.bottom - outer.bottom + 12
+            : inner.top < outer.top ? inner.top - outer.top - 12 : 0;
+          if (delta) scroller.scrollBy({ top: delta, behavior: reduceMotion ? "instant" : "smooth" });
+        }
+      }
+    };
+    const requestUpdate = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    const observer = new ResizeObserver(requestUpdate);
+    if (articleRef.current) observer.observe(articleRef.current);
+    if (listRef.current) observer.observe(listRef.current);
+    requestUpdate();
+    return () => {
+      window.removeEventListener("scroll", requestUpdate);
+      window.removeEventListener("resize", requestUpdate);
+      observer.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [entries, articleRef, length, target, reduceMotion]);
+
+  const jump = (event, id) => {
+    const heading = document.getElementById(id);
+    if (!heading || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const details = event.currentTarget.closest("details");
+    if (details) details.open = false;
+    window.history.replaceState(window.history.state, "", `#${id}`);
+    requestAnimationFrame(() => heading.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" }));
+  };
+
+  return (
+    <>
+      <details className="order-first rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700 lg:hidden">
+        <summary className="cursor-pointer font-semibold">On this page</summary>
+        <nav aria-label="Article contents" className="mt-3 grid gap-2 text-sm">
+          {entries.map((entry) => <a key={entry.id} href={`#${entry.id}`} onClick={(event) => jump(event, entry.id)} className={`rounded px-2 py-1 text-neutral-700 hover:text-sky-700 dark:text-neutral-300 dark:hover:text-sky-300 ${entry.nested ? "ml-4" : ""}`}>{entry.label}</a>)}
+        </nav>
+      </details>
+      <aside aria-label="Article navigation" className="hidden self-start lg:sticky lg:top-28 lg:block">
+        <div className="border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-orange-500">On this page</p>
+          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{active < 0 ? "Start reading" : `Section ${active + 1} of ${entries.length}`}</p>
+        </div>
+        <nav ref={scrollRef} aria-label="Article contents" className="mt-3 max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain pr-2 [scrollbar-width:thin]">
+          <div className="relative">
+            <motion.div aria-hidden="true" className="pointer-events-none absolute left-[7px] top-[18px] w-[2px] rounded-full bg-neutral-200 dark:bg-neutral-700" style={{ height: length }} />
+            <motion.div aria-hidden="true" data-reading-progress className="pointer-events-none absolute left-[7px] top-[18px] w-[2px] rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.25)]" style={{ height: reduceMotion ? target : spring }} />
+            <ol ref={listRef} className="relative space-y-1 py-1 pl-6">
+            {entries.map((entry, index) => (
+              <li key={entry.id} className="relative">
+                <span data-timeline-dot aria-hidden="true" className={`absolute -left-[21px] top-[9px] size-[10px] rounded-full border-2 motion-safe:transition-all motion-safe:duration-300 ${index <= active ? "border-orange-500 bg-orange-500" : "border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-950"} ${index === active ? "ring-4 ring-orange-500/20 scale-110" : ""}`} />
+                <a href={`#${entry.id}`} onClick={(event) => jump(event, entry.id)} aria-current={index === active ? "location" : undefined} className={`block rounded-lg px-2 py-1.5 text-[12px] leading-[1.45] motion-safe:transition-colors motion-safe:duration-300 focus-visible:outline-2 focus-visible:outline-orange-500 ${entry.nested ? "pl-4" : ""} ${index === active ? "bg-orange-50 font-semibold text-orange-700 dark:bg-orange-500/10 dark:text-orange-300" : index < active ? "text-neutral-700 dark:text-neutral-300" : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"}`}>
+                  {entry.label}
+                </a>
+              </li>
+            ))}
+            </ol>
+          </div>
+        </nav>
+      </aside>
+    </>
+  );
+}
+
+function BlogArticle({ blog }) {
+  const articleRef = useRef(null);
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+  }, [blog.id]);
+
+  return (
+    <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className={`ignite-blog-detail ${pageClass.replace("overflow-hidden", "")}`}>
+      <article className="mx-auto max-w-6xl">
+        <RouteLink to="/blogs" className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 hover:underline dark:text-sky-300">← Back to blogs</RouteLink>
+        <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
+          <div className="grid lg:grid-cols-[320px_1fr]">
+            <figure className="relative min-h-[240px] aspect-square lg:aspect-auto bg-sky-100 dark:bg-neutral-900 overflow-hidden">
+              <img src={blog.image} alt={blog.imageAlt} width="640" height="640" className="absolute inset-0 h-full w-full object-cover object-center" />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-5 pb-4 pt-12 text-white">
+                <p className="font-semibold">{blog.faculty}</p><p className="text-xs text-white/85">{blog.facultyRole}</p>
+              </figcaption>
+            </figure>
+            <div className="flex flex-col justify-center p-6 sm:p-9">
+              <p className="text-xs font-black uppercase tracking-[0.23em] text-orange-500">{blog.category}</p>
+              <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">{blog.title}</h1>
+              <p className="mt-4 text-sm leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
+              <Tags tags={blog.tags} />
+            </div>
+          </div>
+        </header>
+        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_290px]">
+          <div ref={articleRef} className="min-w-0 max-w-3xl space-y-10">
+          {blog.sections.map((section) => (
+            <section key={section.heading} className="space-y-4">
+              <h2 id={headingId(section.heading)} className="scroll-mt-32 border-l-4 border-orange-500 pl-4 text-2xl font-bold tracking-tight">{section.heading}</h2>
+              {section.blocks.map((block, index) => {
+                if (block.type === "subheading") return <h3 key={index} id={headingId(block.text)} className="scroll-mt-32 pt-2 text-lg font-semibold text-sky-800 dark:text-sky-300">{block.text}</h3>;
+                if (block.type === "list") return <ul key={index} className="list-disc space-y-2 rounded-2xl bg-sky-50 py-4 pl-10 pr-5 text-sm leading-7 text-neutral-800 marker:text-sky-600 dark:bg-neutral-900 dark:text-neutral-200">{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
+                return <p key={index} className="text-sm leading-7 sm:text-base sm:leading-8 text-neutral-700 dark:text-neutral-300">{block.text}</p>;
+              })}
+            </section>
+          ))}
+          <div className="rounded-[1.75rem] border border-sky-200 bg-sky-50 p-6 dark:border-neutral-700 dark:bg-neutral-900">
+            <h2 className="text-xl font-bold">Explore programmes at Ignite</h2>
+            <p className="mt-2 text-sm leading-7 text-neutral-700 dark:text-neutral-300">Get more information from our admissions team.</p>
+            <RouteLink to="/contact" className={`mt-4 ${linkClass}`}>Contact Us</RouteLink>
+          </div>
+          </div>
+          <ArticleTimeline blog={blog} articleRef={articleRef} />
+        </div>
+      </article>
+    </motion.section>
+  );
+}
+
+export function BlogDetailPage() {
+  const { blogId } = useParams();
+  const blog = getBlogPost(blogId);
+  return blog ? <BlogArticle key={blog.id} blog={blog} /> : <NotFoundPage />;
 }

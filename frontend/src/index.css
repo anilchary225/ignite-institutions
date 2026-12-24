@@ -67,3 +67,9 @@ textarea {
   background: rgb(15 23 42);
   color: rgb(226 232 240);
 }
+
+/* The article outline sticks to the document viewport, not the body scroll box. */
+body:has(.ignite-blog-detail) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
