@@ -36,7 +36,7 @@ export default function Seo() {
       setMeta("property", `og:${key}`, value);
       setMeta("name", `twitter:${key}`, value);
     }
-    setMeta("property", "og:type", "website");
+    setMeta("property", "og:type", seo.ogType);
     setMeta("property", "og:site_name", SITE_NAME);
     setMeta("property", "og:image:alt", seo.imageAlt);
     setMeta("name", "twitter:image:alt", seo.imageAlt);

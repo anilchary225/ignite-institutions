@@ -206,6 +206,8 @@ export function getPageSeo(input = "/") {
     image: new URL(image, SITE_URL).href,
     imageAlt: album ? `${album.title} at IGNITE` : blog ? blog.imageAlt : SITE_NAME,
     twitterCard: album || blog ? "summary_large_image" : "summary",
+    ogType: blog ? "article" : "website",
+    ...(blog ? { blogAuthor: blog.faculty, blogAuthorRole: blog.facultyRole } : {}),
     robots: indexable ? "index, follow" : admin || !known ? "noindex, nofollow" : "noindex, follow",
   };
 }
@@ -238,6 +240,7 @@ export function getPageSchema(seo) {
     "@graph": [
       { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: SITE_NAME, publisher: { "@id": `${SITE_URL}/#organization` } },
       { "@type": "WebPage", "@id": `${seo.canonical}#webpage`, url: seo.canonical, name: seo.title, description: seo.description, inLanguage: "en", isPartOf: { "@id": `${SITE_URL}/#website` }, ...(crumbs.length > 1 ? { breadcrumb: { "@id": breadcrumbId } } : {}) },
+      ...(seo.blogAuthor ? [{ "@type": "BlogPosting", "@id": `${seo.canonical}#article`, headline: seo.label, description: seo.description, image: [seo.image], mainEntityOfPage: { "@id": `${seo.canonical}#webpage` }, author: { "@type": "Person", name: seo.blogAuthor, jobTitle: seo.blogAuthorRole }, inLanguage: "en" }] : []),
       ...(crumbs.length > 1 ? [{ "@type": "BreadcrumbList", "@id": breadcrumbId, itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, ...crumb })) }] : []),
     ],
   };
@@ -257,7 +260,7 @@ export function renderSeoHead(path) {
     meta("name", "robots", seo.robots),
     ...(seo.canonical ? [`<link rel="canonical" href="${escapeHtml(seo.canonical)}" />`, meta("property", "og:url", seo.canonical)] : []),
     meta("property", "og:title", seo.title), meta("property", "og:description", seo.description),
-    meta("property", "og:type", "website"), meta("property", "og:site_name", SITE_NAME),
+    meta("property", "og:type", seo.ogType), meta("property", "og:site_name", SITE_NAME),
     meta("property", "og:image", seo.image), meta("property", "og:image:alt", seo.imageAlt),
     meta("name", "twitter:card", seo.twitterCard), meta("name", "twitter:title", seo.title),
     meta("name", "twitter:description", seo.description), meta("name", "twitter:image", seo.image),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { RouteLink, useParams } from "../router/BrowserRouter";
 import {
   fadeUp, staggerContainer, cardReveal, defaultViewport,
@@ -20,28 +20,90 @@ function Tags({ tags }) {
   );
 }
 
-function BlogCard({ blog }) {
+function BlogCover({ blog, detail = false, onRevealComplete }) {
+  const wide = Boolean(detail && blog.detailImage);
+  const cover = wide ? blog.detailImage : blog.image;
+  const imageRef = useRef(null);
+  const coverRef = useRef(null);
+  const inView = useInView(coverRef, { once: true, amount: 0.15 });
+  const reduceMotion = useReducedMotion();
+  const [loaded, setLoaded] = useState(false);
+  const [fallbackVisible, setFallbackVisible] = useState(false);
+
+  useEffect(() => {
+    if (imageRef.current?.complete) setLoaded(true);
+  }, [cover]);
+
+  // A loaded cover must never remain clipped if a browser misses the viewport callback.
+  useEffect(() => {
+    if (!loaded || inView) return;
+    const timeout = window.setTimeout(() => setFallbackVisible(true), 900);
+    return () => window.clearTimeout(timeout);
+  }, [loaded, inView]);
+
+  const revealed = Boolean(reduceMotion || (loaded && (inView || fallbackVisible)));
+  const hiddenMask = detail ? "inset(0 0 75% 0)" : "inset(0 75% 0 0)";
+  const openMask = detail ? "inset(0 0 0% 0)" : "inset(0 0% 0 0)";
+  useEffect(() => {
+    if (!revealed || !onRevealComplete) return;
+    // Fallback when the browser does not report the animation-complete event.
+    const timer = window.setTimeout(() => onRevealComplete(true), reduceMotion ? 0 : 1050);
+    return () => window.clearTimeout(timer);
+  }, [revealed, onRevealComplete, reduceMotion]);
+
   return (
-    <motion.article variants={cardReveal} className="overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white text-neutral-950 transition duration-300 hover:shadow-[0_18px_50px_rgba(14,165,233,0.12)] dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
-      <div className="grid grid-cols-[108px_minmax(0,1fr)] gap-0 sm:grid-cols-1 lg:grid-cols-[320px_1fr]">
-        <figure className="relative min-h-[172px] aspect-auto sm:min-h-[240px] sm:aspect-square lg:aspect-auto overflow-hidden bg-sky-100 dark:bg-neutral-900">
-          <img src={blog.image} alt={blog.imageAlt} width="512" height="512" className="absolute inset-0 h-full w-full object-cover object-[50%_32%] sm:object-center" />
-          <span className="absolute left-4 top-4 hidden rounded-full sm:block bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">{blog.category}</span>
-          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2.5 pb-2.5 pt-8 text-white sm:px-5 sm:pb-4 sm:pt-12">
-            <p className="text-xs font-semibold sm:text-base">{blog.faculty}</p><p className="text-[10px] leading-tight text-white/85 sm:text-xs">{blog.facultyRole}</p>
-          </figcaption>
-        </figure>
-        <div className="flex min-w-0 flex-col justify-between p-3 sm:p-7">
-          <div>
-            <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-orange-500 sm:hidden">{blog.category}</p>
-            <h2 className="text-[15px] leading-snug font-bold tracking-tight sm:text-2xl sm:leading-8"><RouteLink className="hover:text-sky-700 dark:hover:text-sky-300" to={`/blogs/${blog.id}`}>{blog.title}</RouteLink></h2>
-            <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.5] sm:mt-3 sm:line-clamp-none sm:text-sm sm:leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
+    <div ref={coverRef} className={detail ? "w-full" : "h-full w-full"}>
+    <motion.img
+      ref={imageRef}
+      data-blog-cover
+      src={cover}
+      alt={blog.imageAlt}
+      width={wide ? blog.detailImageWidth : 1672}
+      height={wide ? blog.detailImageHeight : 941}
+      fetchPriority={detail ? "high" : undefined}
+      onLoad={() => setLoaded(true)}
+      onError={() => setLoaded(true)}
+      initial={reduceMotion ? false : "concealed"}
+      variants={{ concealed: { clipPath: hiddenMask }, revealed: { clipPath: openMask } }}
+      animate={revealed ? "revealed" : "concealed"}
+      onAnimationComplete={(state) => { if (state === "revealed") onRevealComplete?.(true); }}
+      transition={{ duration: reduceMotion ? 0 : detail ? 0.95 : 0.72, ease: [0.22, 1, 0.36, 1] }}
+      className={wide ? "block h-auto w-full object-contain" : detail ? "mx-auto block h-auto w-auto max-w-full max-h-[clamp(160px,34vw,420px)] object-contain" : "h-full w-full object-contain"}
+    />
+    </div>
+  );
+}
+
+function AuthorByline({ blog, compact = false }) {
+  return (
+    <div className={`ignite-blog-byline flex min-w-0 items-center gap-2.5 ${compact ? "gap-2" : "gap-3"}`}>
+      <img src={blog.facultyImage} alt={`${blog.faculty}, ${blog.facultyRole}`} width="512" height="512"
+        className={`shrink-0 rounded-full object-cover object-[50%_32%] ring-1 ring-neutral-200 dark:ring-neutral-700 ${compact ? "size-8 sm:size-10" : "size-11 sm:size-12"}`} />
+      <div className="min-w-0">
+        <p className={`leading-tight text-neutral-900 dark:text-white ${compact ? "text-[11px] sm:text-sm" : "text-sm sm:text-base"}`}><span className="text-neutral-500 dark:text-neutral-400 font-normal">Written by </span><span className="font-bold">{blog.faculty}</span></p>
+        <p className={`mt-0.5 leading-tight text-neutral-500 dark:text-neutral-400 ${compact ? "text-[10px] sm:text-xs" : "text-xs sm:text-sm"}`}>{blog.facultyRole}</p>
+      </div>
+    </div>
+  );
+}
+
+function BlogCard({ blog }) {
+  const path = `/blogs/${blog.id}`;
+  return (
+    <motion.article variants={cardReveal} className="ignite-blog-card overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-950 transition duration-300 hover:border-sky-300 hover:shadow-[0_12px_40px_rgba(14,165,233,0.10)] dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
+      <div className="grid grid-cols-[112px_minmax(0,1fr)] items-start gap-3 p-3 sm:grid-cols-[minmax(0,38%)_minmax(0,1fr)] sm:gap-6 sm:p-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <RouteLink to={path} className="block aspect-video overflow-hidden rounded-lg sm:row-span-2 bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 sm:rounded-xl" aria-label={`Read ${blog.title}`}>
+          <BlogCover blog={blog} />
+        </RouteLink>
+        <div className="min-w-0 self-start">
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400 sm:text-[11px]">{blog.category}</p>
+            <h2 className="text-[15px] leading-snug font-bold tracking-tight sm:text-2xl sm:leading-8"><RouteLink className="hover:text-sky-700 dark:hover:text-sky-300" to={path}>{blog.title}</RouteLink></h2>
+            <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.5] sm:mt-2 sm:line-clamp-2 sm:text-sm sm:leading-6 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
             <div className="hidden sm:block"><Tags tags={blog.tags} /></div>
-            <div className="mt-2 flex flex-wrap gap-1 sm:hidden">{blog.tags.slice(0, 2).map((tag) => <span key={tag} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[9px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{tag}</span>)}</div>
-          </div>
-          <div className="mt-3 flex justify-start sm:mt-5 sm:justify-end">
-            <RouteLink to={`/blogs/${blog.id}`} className={`${linkClass} max-sm:px-3 max-sm:py-1.5 max-sm:text-[11px]`} aria-label={`Read more: ${blog.title}`}>Read more</RouteLink>
-          </div>
+        </div>
+        <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 dark:border-neutral-800 sm:col-span-1 sm:col-start-2">
+            <AuthorByline blog={blog} compact />
+            <RouteLink to={path} className={`${linkClass} max-sm:px-3 max-sm:py-1.5 max-sm:text-[11px]`} aria-label={`Read more: ${blog.title}`}>Read more</RouteLink>
         </div>
       </div>
     </motion.article>
@@ -196,6 +258,9 @@ function ArticleTimeline({ blog, articleRef }) {
 
 function BlogArticle({ blog }) {
   const articleRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const [coverRevealed, setCoverRevealed] = useState(() => Boolean(window.location.hash));
+  const contentReady = Boolean(reduceMotion || coverRevealed);
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (!id) return;
@@ -207,23 +272,18 @@ function BlogArticle({ blog }) {
     <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className={`ignite-blog-detail ${pageClass.replace("overflow-hidden", "")}`}>
       <article className="mx-auto max-w-6xl">
         <RouteLink to="/blogs" className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 hover:underline dark:text-sky-300">← Back to blogs</RouteLink>
-        <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
-          <div className="grid lg:grid-cols-[320px_1fr]">
-            <figure className="relative min-h-[240px] aspect-square lg:aspect-auto bg-sky-100 dark:bg-neutral-900 overflow-hidden">
-              <img src={blog.image} alt={blog.imageAlt} width="512" height="512" className="absolute inset-0 h-full w-full object-cover object-center" />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-5 pb-4 pt-12 text-white">
-                <p className="font-semibold">{blog.faculty}</p><p className="text-xs text-white/85">{blog.facultyRole}</p>
-              </figcaption>
-            </figure>
-            <div className="flex flex-col justify-center p-6 sm:p-9">
-              <p className="text-xs font-black uppercase tracking-[0.23em] text-orange-500">{blog.category}</p>
-              <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">{blog.title}</h1>
-              <p className="mt-4 text-sm leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
-              <Tags tags={blog.tags} />
-            </div>
-          </div>
+        <header className="ignite-blog-article-header mt-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900">
+          <figure className="w-full overflow-hidden bg-transparent">
+            <BlogCover blog={blog} detail onRevealComplete={setCoverRevealed} />
+          </figure>
+          <motion.div data-blog-title-reveal initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: contentReady ? 1 : 0, y: contentReady ? 0 : 14 }} transition={{ duration: reduceMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }} className="p-5 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400">{blog.category}</p>
+            <h1 className="mt-2 text-2xl font-extrabold leading-snug tracking-tight sm:text-4xl">{blog.title}</h1>
+            <p className="mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
+            <Tags tags={blog.tags} />
+          </motion.div>
         </header>
-        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_290px]">
+        <motion.div data-blog-content-reveal initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: contentReady ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion || !contentReady ? 0 : 0.15 }} className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_290px]">
           <div ref={articleRef} className="min-w-0 max-w-3xl space-y-10">
           {blog.sections.map((section) => (
             <section key={section.heading} className="space-y-4">
@@ -235,6 +295,9 @@ function BlogArticle({ blog }) {
               })}
             </section>
           ))}
+          <div className="ignite-blog-author-footer border-y border-neutral-200 py-5 dark:border-neutral-700">
+            <AuthorByline blog={blog} />
+          </div>
           <div className="rounded-[1.75rem] border border-sky-200 bg-sky-50 p-6 dark:border-neutral-700 dark:bg-neutral-900">
             <h2 className="text-xl font-bold">Explore programmes at Ignite</h2>
             <p className="mt-2 text-sm leading-7 text-neutral-700 dark:text-neutral-300">Get more information from our admissions team.</p>
@@ -242,7 +305,7 @@ function BlogArticle({ blog }) {
           </div>
           </div>
           <ArticleTimeline blog={blog} articleRef={articleRef} />
-        </div>
+        </motion.div>
       </article>
     </motion.section>
   );
