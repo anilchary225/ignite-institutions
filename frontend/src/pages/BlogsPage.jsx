@@ -23,22 +23,24 @@ function Tags({ tags }) {
 function BlogCard({ blog }) {
   return (
     <motion.article variants={cardReveal} className="overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white text-neutral-950 transition duration-300 hover:shadow-[0_18px_50px_rgba(14,165,233,0.12)] dark:border-neutral-700 dark:bg-neutral-950 dark:text-white">
-      <div className="grid gap-0 lg:grid-cols-[320px_1fr]">
-        <figure className="relative min-h-[240px] aspect-square lg:aspect-auto overflow-hidden bg-sky-100 dark:bg-neutral-900">
-          <img src={blog.image} alt={blog.imageAlt} width="640" height="640" className="absolute inset-0 h-full w-full object-cover object-center" />
-          <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">{blog.category}</span>
-          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-5 pb-4 pt-12 text-white">
-            <p className="font-semibold">{blog.faculty}</p><p className="text-xs text-white/85">{blog.facultyRole}</p>
+      <div className="grid grid-cols-[108px_minmax(0,1fr)] gap-0 sm:grid-cols-1 lg:grid-cols-[320px_1fr]">
+        <figure className="relative min-h-[172px] aspect-auto sm:min-h-[240px] sm:aspect-square lg:aspect-auto overflow-hidden bg-sky-100 dark:bg-neutral-900">
+          <img src={blog.image} alt={blog.imageAlt} width="512" height="512" className="absolute inset-0 h-full w-full object-cover object-[50%_32%] sm:object-center" />
+          <span className="absolute left-4 top-4 hidden rounded-full sm:block bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">{blog.category}</span>
+          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-2.5 pb-2.5 pt-8 text-white sm:px-5 sm:pb-4 sm:pt-12">
+            <p className="text-xs font-semibold sm:text-base">{blog.faculty}</p><p className="text-[10px] leading-tight text-white/85 sm:text-xs">{blog.facultyRole}</p>
           </figcaption>
         </figure>
-        <div className="flex flex-col justify-between p-6 sm:p-7">
+        <div className="flex min-w-0 flex-col justify-between p-3 sm:p-7">
           <div>
-            <h2 className="text-xl font-bold tracking-tight sm:text-2xl"><RouteLink className="hover:text-sky-700 dark:hover:text-sky-300" to={`/blogs/${blog.id}`}>{blog.title}</RouteLink></h2>
-            <p className="mt-3 text-sm leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
-            <Tags tags={blog.tags} />
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-orange-500 sm:hidden">{blog.category}</p>
+            <h2 className="text-[15px] leading-snug font-bold tracking-tight sm:text-2xl sm:leading-8"><RouteLink className="hover:text-sky-700 dark:hover:text-sky-300" to={`/blogs/${blog.id}`}>{blog.title}</RouteLink></h2>
+            <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.5] sm:mt-3 sm:line-clamp-none sm:text-sm sm:leading-7 text-neutral-600 dark:text-neutral-300">{blog.summary}</p>
+            <div className="hidden sm:block"><Tags tags={blog.tags} /></div>
+            <div className="mt-2 flex flex-wrap gap-1 sm:hidden">{blog.tags.slice(0, 2).map((tag) => <span key={tag} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[9px] font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{tag}</span>)}</div>
           </div>
-          <div className="mt-5 flex justify-end">
-            <RouteLink to={`/blogs/${blog.id}`} className={linkClass} aria-label={`Read more: ${blog.title}`}>Read more</RouteLink>
+          <div className="mt-3 flex justify-start sm:mt-5 sm:justify-end">
+            <RouteLink to={`/blogs/${blog.id}`} className={`${linkClass} max-sm:px-3 max-sm:py-1.5 max-sm:text-[11px]`} aria-label={`Read more: ${blog.title}`}>Read more</RouteLink>
           </div>
         </div>
       </div>
@@ -208,7 +210,7 @@ function BlogArticle({ blog }) {
         <header className="mt-6 overflow-hidden rounded-[1.75rem] border border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
           <div className="grid lg:grid-cols-[320px_1fr]">
             <figure className="relative min-h-[240px] aspect-square lg:aspect-auto bg-sky-100 dark:bg-neutral-900 overflow-hidden">
-              <img src={blog.image} alt={blog.imageAlt} width="640" height="640" className="absolute inset-0 h-full w-full object-cover object-center" />
+              <img src={blog.image} alt={blog.imageAlt} width="512" height="512" className="absolute inset-0 h-full w-full object-cover object-center" />
               <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-5 pb-4 pt-12 text-white">
                 <p className="font-semibold">{blog.faculty}</p><p className="text-xs text-white/85">{blog.facultyRole}</p>
               </figcaption>

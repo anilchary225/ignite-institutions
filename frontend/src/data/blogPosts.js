@@ -6,7 +6,7 @@ export const BLOG_POSTS = [
     "metaTitle": "Best Intermediate Colleges in Hyderabad | Ignite Institutions",
     "summary": "Explore how Ignite combines intermediate education, MPC and BiPC, expert faculty and integrated competitive exam coaching in Hyderabad.",
     "metaDescription": "Discover Ignite, a leading intermediate college in Hyderabad, offering MPC, BiPC, expert faculty and integrated JEE, NEET and EAPCET coaching. Enquire now.",
-    "image": "/assets/images/blogs/suresh-english-faculty.jpg",
+    "image": "/assets/images/blogs/suresh-english-faculty.webp",
     "imageAlt": "Suresh, English Faculty at Ignite",
     "faculty": "Suresh",
     "facultyRole": "English Faculty",
